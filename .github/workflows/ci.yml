@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  linter:
+    name: Linter tests (Ruby ${{ matrix.ruby }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The hook runs `ruby` from the PATH, which on a Mac is 2.6 by default.
+          - ruby: "2.6.10"
+            image: ruby:2.6.10-bullseye@sha256:a79c8ddb7f3d3748427e2d3a45dcae6d42f1d80d9ae3b98959b3a27b220bf434
+          - ruby: "3.4.7"
+            image: ruby:3.4.7-bookworm@sha256:7fd60976868b9d013120948846904f676ac542962ea23fdd4feb9c204b3a47dd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the linter's tests
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: >-
+          docker run --rm --network none --volume "$PWD:/repo:ro" --workdir /repo "$IMAGE"
+          ruby plugins/aed/scripts/test/run_tests.rb
