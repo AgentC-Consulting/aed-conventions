@@ -35,5 +35,5 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
         run: >-
-          docker run --rm --network none --volume "$PWD:/repo:ro" --workdir /repo "$IMAGE"
+          docker run --rm --network none --volume "$PWD:/repo" --workdir /repo "$IMAGE"
           ruby plugins/aed/scripts/test/run_tests.rb
